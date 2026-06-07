@@ -1,3 +1,4 @@
+using System;
 using Carter;
 using Erp.Module.Business;
 using Erp.Modules.Hrm;
@@ -9,7 +10,11 @@ using Erp.Shared.Infrastructure.Persistence;
 using Erp.Shared.Infrastructure.Validation;
 using FluentValidation;
 using Mapster;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
