@@ -2,7 +2,6 @@ using Carter;
 using Erp.Module.Business;
 using Erp.Modules.Hrm;
 using Erp.Modules.Identity;
-using Erp.Modules.Inventory;
 using Erp.Shared.Core.Persistence;
 using Erp.Shared.Infrastructure.Authentication;
 using Erp.Shared.Infrastructure.Middleware;
@@ -12,95 +11,166 @@ using FluentValidation;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using Serilog;
+using Serilog.Events;
 
-var builder = WebApplication.CreateBuilder(args);
+// ── Bootstrap logger (used before DI is built) ───────────────────────────────
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
-// Add Database Connection Factory
-var connectionString = builder.Configuration.GetConnectionString("Database")
-    ?? throw new InvalidOperationException("Database connection string is missing.");
-builder.Services.AddSingleton<IDbConnectionFactory>(_ => new PostgresConnectionFactory(connectionString));
-
-// Add Global Exception Handler
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddProblemDetails();
-
-// Add JWT Authentication
-builder.Services.AddJwtAuthentication(builder.Configuration);
-
-// Add MediatR with pipeline behaviors
-builder.Services.AddMediatR(cfg =>
-{
-    cfg.RegisterServicesFromAssemblies(
-        typeof(PostgresConnectionFactory).Assembly,
-        typeof(HrmModule).Assembly,
-        typeof(InventoryModule).Assembly,
-        typeof(IdentityModule).Assembly,
-        typeof(BusinessModule).Assembly
-    );
-    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
-});
-
-// Register FluentValidation Validators
-builder.Services.AddValidatorsFromAssemblies([
-    typeof(HrmModule).Assembly,
-    typeof(InventoryModule).Assembly,
-    typeof(IdentityModule).Assembly,
-    typeof(BusinessModule).Assembly
-]);
-
-// Register Mapster
-builder.Services.AddMapster();
-
-// Register Carter Modules
-builder.Services.AddCarter();
-
-// Register Documentation
-builder.Services.AddOpenApi();
-
-
-// Add Module Dependencies
-builder.Services.AddHrmModule(builder.Configuration);
-builder.Services.AddInventoryModule(builder.Configuration);
-builder.Services.AddIdentityModule(builder.Configuration);
-builder.Services.AddBusinessModule(builder.Configuration);
-
-
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
-var app = builder.Build();
-
-// Initialize Database
 try
 {
-    using var scope = app.Services.CreateScope();
-    var hrmContext = scope.ServiceProvider.GetRequiredService<Erp.Modules.Hrm.Infrastructure.HrmDbContext>();
-    await hrmContext.Database.MigrateAsync();
+    Log.Information("Starting ERP API...");
 
-    var inventoryContext = scope.ServiceProvider.GetRequiredService<Erp.Modules.Inventory.Infrastructure.InventoryDbContext>();
-    await inventoryContext.Database.MigrateAsync();
+    var builder = WebApplication.CreateBuilder(args);
+
+    // ── Serilog (replaces default .NET logging) ───────────────────────────────
+    builder.Host.UseSerilog((context, services, configuration) =>
+    {
+        configuration
+            .ReadFrom.Configuration(context.Configuration)   // supports appsettings overrides
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext()
+            .Enrich.WithMachineName()
+            .Enrich.WithThreadId()
+            .Enrich.WithProcessId()
+            .MinimumLevel.Information()
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+            .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+            .WriteTo.Console(
+                outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+            .WriteTo.File(
+                path: "logs/erp-.log",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14,
+                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}");
+    });
+
+    // ── Database Connection Factory ───────────────────────────────────────────
+    var connectionString = builder.Configuration.GetConnectionString("Database")
+        ?? throw new InvalidOperationException("Database connection string is missing.");
+    builder.Services.AddSingleton<IDbConnectionFactory>(_ => new PostgresConnectionFactory(connectionString));
+
+    // ── Global Exception Handler ──────────────────────────────────────────────
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+    builder.Services.AddProblemDetails();
+
+    // ── JWT Authentication ────────────────────────────────────────────────────
+    builder.Services.AddJwtAuthentication(builder.Configuration);
+
+    // ── MediatR + Validation Behavior ────────────────────────────────────────
+    builder.Services.AddMediatR(cfg =>
+    {
+        cfg.RegisterServicesFromAssemblies(
+            typeof(PostgresConnectionFactory).Assembly,
+            typeof(HrmModule).Assembly,
+            typeof(IdentityModule).Assembly,
+            typeof(BusinessModule).Assembly
+        );
+        cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+    });
+
+    // ── FluentValidation ─────────────────────────────────────────────────────
+    builder.Services.AddValidatorsFromAssemblies([
+        typeof(HrmModule).Assembly,
+        typeof(IdentityModule).Assembly,
+        typeof(BusinessModule).Assembly
+    ]);
+
+    // ── Mapster ───────────────────────────────────────────────────────────────
+    builder.Services.AddMapster();
+
+    // ── Carter  ── discovery across ALL module assemblies ────────────────────
+    // Carter uses DependencyContextAssemblyCatalog to scan specific assemblies
+    builder.Services.AddCarter(
+        assemblyCatalog: new DependencyContextAssemblyCatalog(
+            typeof(HrmModule).Assembly,
+            typeof(IdentityModule).Assembly,
+            typeof(BusinessModule).Assembly
+        )
+    );
+
+    // ── OpenAPI / Scalar ──────────────────────────────────────────────────────
+    builder.Services.AddOpenApi();
+
+    // ── Module DI Registrations ───────────────────────────────────────────────
+    builder.Services.AddHrmModule(builder.Configuration);
+    builder.Services.AddIdentityModule(builder.Configuration);
+    builder.Services.AddBusinessModule(builder.Configuration);
+
+    // ─────────────────────────────────────────────────────────────────────────
+    var app = builder.Build();
+
+    // ── EF Core Migrations ───────────────────────────────────────────────────
+    using (var scope = app.Services.CreateScope())
+    {
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        try
+        {
+            var hrmCtx = scope.ServiceProvider.GetRequiredService<Erp.Modules.Hrm.Infrastructure.HrmDbContext>();
+            await hrmCtx.Database.MigrateAsync();
+            logger.LogInformation("HRM database migrated successfully.");
+            
+            var identityCtx = scope.ServiceProvider.GetRequiredService<Erp.Modules.Identity.Infrastructure.Persistence.IdentityDbContext>();
+            await identityCtx.Database.MigrateAsync();
+            logger.LogInformation("Identity database migrated successfully.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred during database migration.");
+            throw;
+        }
+    }
+
+    // ── Middleware pipeline ───────────────────────────────────────────────────
+    app.UseExceptionHandler();
+
+    // Serilog request logging — logs method, path, status code and elapsed time
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.MessageTemplate =
+            "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+        options.GetLevel = (httpContext, elapsed, ex) =>
+            ex != null || httpContext.Response.StatusCode >= 500
+                ? LogEventLevel.Error
+                : httpContext.Response.StatusCode >= 400
+                    ? LogEventLevel.Warning
+                    : LogEventLevel.Information;
+        options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        {
+            diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value ?? string.Empty);
+            diagnosticContext.Set("RequestScheme", httpContext.Request.Scheme);
+            diagnosticContext.Set("UserAgent", httpContext.Request.Headers.UserAgent.ToString());
+        };
+    });
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.MapScalarApiReference();
+    }
+
+    app.UseHttpsRedirection();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapGet("/", () => "ERP API is running");
+
+    // ── Carter Routes ─────────────────────────────────────────────────────────
+    app.MapCarter();
+
+    app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
-    var logger = app.Services.GetRequiredService<ILogger<Program>>();
-    logger.LogError(ex, "An error occurred during database migration.");
+    Log.Fatal(ex, "Application terminated unexpectedly.");
 }
-
-// Configure the HTTP request pipeline.
-app.UseExceptionHandler();
-
-if (app.Environment.IsDevelopment())
+finally
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    Log.CloseAndFlush();
 }
-
-app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
-app.MapGet($"/", () => "Application is running");
-// Map Carter Routes
-app.MapCarter();
-
-app.Run();

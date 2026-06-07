@@ -21,7 +21,6 @@
       <Folder Include="Application\Features\AuthorizationFeature\" />
       <Folder Include="Application\Features\UserFeature\" />
       <Folder Include="Application\Helper\" />
-      <Folder Include="Domain\" />
     </ItemGroup>
 
 </Project>

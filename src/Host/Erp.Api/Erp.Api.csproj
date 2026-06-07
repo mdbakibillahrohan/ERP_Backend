@@ -13,6 +13,12 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Enrichers.Environment" />
+    <PackageReference Include="Serilog.Enrichers.Thread" />
+    <PackageReference Include="Serilog.Enrichers.Process" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,7 +26,6 @@
     <ProjectReference Include="..\..\Modules\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Shared\Erp.Shared.Infrastructure\Erp.Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Erp.Modules.Hrm\Erp.Modules.Hrm.csproj" />
-    <ProjectReference Include="..\..\Modules\Erp.Modules.Inventory\Erp.Modules.Inventory.csproj" />
   </ItemGroup>
 
 </Project>
