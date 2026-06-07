@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Erp.Modules.Inventory.Domain;
 using Erp.Shared.Core.CQRS;
 using Erp.Shared.Core.Results;
 using FluentValidation;
@@ -25,26 +24,3 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
     }
 }
 
-public class CreateProductCommandHandler : ICommandHandler<CreateProductCommand, Guid>
-{
-    private readonly IProductRepository _productRepository;
-
-    public CreateProductCommandHandler(IProductRepository productRepository)
-    {
-        _productRepository = productRepository;
-    }
-
-    public async Task<Result<Guid>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
-    {
-        var product = Product.Create(
-            request.Name,
-            request.Sku,
-            request.Price,
-            request.Quantity
-        );
-
-        await _productRepository.AddAsync(product, cancellationToken);
-
-        return Result.Success(product.Id);
-    }
-}

@@ -1,4 +1,3 @@
-using Erp.Modules.Inventory.Domain;
 using Erp.Modules.Inventory.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -6,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Modules.Inventory;
 
-public static class DependencyInjection
+public static class InventoryModule
 {
     public static IServiceCollection AddInventoryModule(
         this IServiceCollection services,
@@ -19,7 +18,6 @@ public static class DependencyInjection
                     .MigrationsAssembly(typeof(InventoryDbContext).Assembly.FullName)
                     .MigrationsHistoryTable("__EFMigrationsHistory", "inventory")));
 
-        services.AddScoped<IProductRepository, ProductRepository>();
         return services;
     }
 }

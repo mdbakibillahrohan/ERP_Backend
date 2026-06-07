@@ -11,6 +11,7 @@ using Erp.Shared.Infrastructure.Validation;
 using FluentValidation;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,16 +32,20 @@ builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssemblies(
         typeof(PostgresConnectionFactory).Assembly,
-        typeof(Erp.Modules.Hrm.DependencyInjection).Assembly,
-        typeof(Erp.Modules.Inventory.DependencyInjection).Assembly
+        typeof(HrmModule).Assembly,
+        typeof(InventoryModule).Assembly,
+        typeof(IdentityModule).Assembly,
+        typeof(BusinessModule).Assembly
     );
     cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
 });
 
 // Register FluentValidation Validators
 builder.Services.AddValidatorsFromAssemblies([
-    typeof(Erp.Modules.Hrm.DependencyInjection).Assembly,
-    typeof(Erp.Modules.Inventory.DependencyInjection).Assembly
+    typeof(HrmModule).Assembly,
+    typeof(InventoryModule).Assembly,
+    typeof(IdentityModule).Assembly,
+    typeof(BusinessModule).Assembly
 ]);
 
 // Register Mapster
@@ -48,6 +53,10 @@ builder.Services.AddMapster();
 
 // Register Carter Modules
 builder.Services.AddCarter();
+
+// Register Documentation
+builder.Services.AddOpenApi();
+
 
 // Add Module Dependencies
 builder.Services.AddHrmModule(builder.Configuration);
@@ -83,13 +92,14 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.MapGet($"/", () => "Application is running");
 // Map Carter Routes
 app.MapCarter();
 

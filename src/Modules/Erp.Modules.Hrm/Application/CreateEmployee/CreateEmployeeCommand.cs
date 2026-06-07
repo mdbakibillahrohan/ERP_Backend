@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Erp.Modules.Hrm.Domain;
 using Erp.Shared.Core.CQRS;
 using Erp.Shared.Core.Results;
 using FluentValidation;
@@ -25,26 +24,3 @@ public class CreateEmployeeCommandValidator : AbstractValidator<CreateEmployeeCo
     }
 }
 
-public class CreateEmployeeCommandHandler : ICommandHandler<CreateEmployeeCommand, Guid>
-{
-    private readonly IEmployeeRepository _employeeRepository;
-
-    public CreateEmployeeCommandHandler(IEmployeeRepository employeeRepository)
-    {
-        _employeeRepository = employeeRepository;
-    }
-
-    public async Task<Result<Guid>> Handle(CreateEmployeeCommand request, CancellationToken cancellationToken)
-    {
-        var employee = Employee.Create(
-            request.FirstName,
-            request.LastName,
-            request.Email,
-            request.Department
-        );
-
-        await _employeeRepository.AddAsync(employee, cancellationToken);
-
-        return Result.Success(employee.Id);
-    }
-}

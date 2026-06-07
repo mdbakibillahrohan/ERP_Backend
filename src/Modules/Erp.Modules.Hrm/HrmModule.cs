@@ -1,4 +1,3 @@
-using Erp.Modules.Hrm.Domain;
 using Erp.Modules.Hrm.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -6,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Modules.Hrm;
 
-public static class DependencyInjection
+public static class HrmModule
 {
     public static IServiceCollection AddHrmModule(
         this IServiceCollection services,
@@ -19,7 +18,6 @@ public static class DependencyInjection
                     .MigrationsAssembly(typeof(HrmDbContext).Assembly.FullName)
                     .MigrationsHistoryTable("__EFMigrationsHistory", "hrm")));
 
-        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         return services;
     }
 }
