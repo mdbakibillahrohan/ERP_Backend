@@ -8,6 +8,7 @@
     <Project Path="src/Shared/Erp.Shared.Infrastructure/Erp.Shared.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Erp.Module.Business/Erp.Module.Business.csproj" />
     <Project Path="src/Modules/Erp.Modules.Hrm/Erp.Modules.Hrm.csproj" />
     <Project Path="src/Modules/Erp.Modules.Identity/Erp.Modules.Identity.csproj" />
     <Project Path="src/Modules/Erp.Modules.Inventory/Erp.Modules.Inventory.csproj" />

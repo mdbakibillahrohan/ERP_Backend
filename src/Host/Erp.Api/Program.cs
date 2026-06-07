@@ -1,4 +1,5 @@
 using Carter;
+using Erp.Module.Business;
 using Erp.Modules.Hrm;
 using Erp.Modules.Identity;
 using Erp.Modules.Inventory;
@@ -37,11 +38,10 @@ builder.Services.AddMediatR(cfg =>
 });
 
 // Register FluentValidation Validators
-builder.Services.AddValidatorsFromAssemblies(new[]
-{
+builder.Services.AddValidatorsFromAssemblies([
     typeof(Erp.Modules.Hrm.DependencyInjection).Assembly,
     typeof(Erp.Modules.Inventory.DependencyInjection).Assembly
-});
+]);
 
 // Register Mapster
 builder.Services.AddMapster();
@@ -53,6 +53,7 @@ builder.Services.AddCarter();
 builder.Services.AddHrmModule(builder.Configuration);
 builder.Services.AddInventoryModule(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration);
+builder.Services.AddBusinessModule(builder.Configuration);
 
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

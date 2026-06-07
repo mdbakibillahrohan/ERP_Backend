@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Erp.Module.Business\Erp.Module.Business.csproj" />
     <ProjectReference Include="..\..\Modules\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Shared\Erp.Shared.Infrastructure\Erp.Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Erp.Modules.Hrm\Erp.Modules.Hrm.csproj" />
