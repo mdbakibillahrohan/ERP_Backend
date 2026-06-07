@@ -1,0 +1,56 @@
+# .gitignore for .NET (ASP.NET Core) ERP Solution
+# -------------------------------------------------
+# Build outputs
+bin/
+obj/
+
+# User-specific files
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+
+# Visual Studio / Rider / VSCode settings
+.vs/
+.vscode/
+.idea/
+*.code-workspace
+
+# NuGet packages (if not using PackageReference)
+packages/
+
+# Resharper files
+_ReSharper*/
+*.DotSettings.user
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+*.cache
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Publish output
+publish/
+
+# Secrets / local configuration
+appsettings.Development.json
+secrets.json
+
+# Coverage reports
+coverage/
+*.coverage
+*.coveragexml
+
+# Test results
+TestResults/
+*_TestResults*/
+
+# Dotnet tools
+*.db
+
+# End of .gitignore
